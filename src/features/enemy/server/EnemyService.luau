@@ -3,22 +3,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PathUtils = require(ReplicatedStorage.shared.core.helpers.PathSpline)
+local EnemyTypes = require(ReplicatedStorage.shared.core.types.EnemyTypes)
+local EnemyDefinitions = require(ReplicatedStorage.shared.features.enemy.EnemyDefinitions)
 local EnemyPackets = require(ReplicatedStorage.shared.features.enemy.EnemyPackets)
 
 local mapPath = PathUtils.new(workspace.Map.Path.Waypoints)
 const mapLength = mapPath:CalculateTotalLength()
-
-export type Enemy = {
-    Name: string,
-    Health: number,
-    MaxHealth: number,
-    WalkSpeed: number,
-    Id: string,
-    UniqueId: string,
-    SpawnedAt: number, --time
-    DistanceTravelled: number,
-    Position: Vector3
-}
 
 local enemies = {}
 
@@ -40,14 +30,21 @@ function EnemyService.KillEnemy(uniqueId: string)
     enemies[uniqueId] = nil
 end
 
-function EnemyService.SpawnEnemy()
+function EnemyService.SpawnEnemy(id: string)
     local uniqueId = "enemy_" .. HttpService:GenerateGUID(false)
-    local newEnemy: Enemy = {
-        Name = "Test",
-        Health = 6,
-        MaxHealth = 6,
-        WalkSpeed = 3,
-        Id = "test",
+    local foundEnemy = EnemyDefinitions[id]
+
+    if not foundEnemy then
+        warn(`[{script.Name}]: No enemy found with id: ` .. id)
+        return
+    end
+    
+    local newEnemy: EnemyTypes.Enemy = {
+        Name = foundEnemy.Name,
+        Health = foundEnemy.MaxHealth,
+        MaxHealth = foundEnemy.MaxHealth,
+        WalkSpeed = foundEnemy.WalkSpeed,
+        Id = id,
         UniqueId = uniqueId,
 
         SpawnedAt = workspace:GetServerTimeNow(),
@@ -56,12 +53,18 @@ function EnemyService.SpawnEnemy()
     }
 
     enemies[uniqueId] = newEnemy
-    EnemyPackets.packets.spawnEnemy.sendToAll(newEnemy)
+    EnemyPackets.packets.spawnEnemy.sendToAll({
+        Id = id,
+        UniqueId = uniqueId,
+        DistanceTravelled = newEnemy.DistanceTravelled,
+        SpawnedAt = newEnemy.SpawnedAt,
+        Position = newEnemy.Position
+    })
 end
 
 function EnemyService.Init()
     RunService.PostSimulation:Connect(function(dt: number)
-        for _, enemy: Enemy in enemies do
+        for _, enemy: EnemyTypes.Enemy in enemies do
             local travelDistance = enemy.WalkSpeed * dt
             enemy.DistanceTravelled += travelDistance
 

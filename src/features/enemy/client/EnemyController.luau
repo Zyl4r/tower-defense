@@ -3,6 +3,7 @@ local RunService = game:GetService("RunService")
 
 local EnemyPackets = require(ReplicatedStorage.shared.features.enemy.EnemyPackets)
 local PathUtils = require(ReplicatedStorage.shared.core.helpers.PathSpline)
+local EnemyDefinitions = require(ReplicatedStorage.shared.features.enemy.EnemyDefinitions)
 
 local waypointsFolder = workspace.Map.Path:WaitForChild("Waypoints")
 
@@ -26,17 +27,44 @@ function EnemyController.Init()
 			return
 		end
 
+        local foundEnemy = EnemyDefinitions[data.Id]
+
+        if not foundEnemy then
+            return
+        end
+
 		local newEnemyRender = Instance.new("Part")
 		newEnemyRender.Name = data.UniqueId
 		newEnemyRender.Anchored = true
 		newEnemyRender.Size = Vector3.one
 		newEnemyRender.Parent = workspace.RenderedEnemies
 
-		data.RenderedModel = newEnemyRender
-		local rng = Random.new()
-		data.SideOffset = rng:NextNumber(-0.5, 0.5)
+        if data.Id == "tank" then
+            newEnemyRender.Color = Color3.fromRGB(77, 76, 76)
+        elseif data.Id == "fast" then
+            newEnemyRender.Color = Color3.fromRGB(112, 210, 240)
+        else
+            newEnemyRender.Color = Color3.fromRGB(50, 124, 56)
+        end
 
-		enemies[id] = data
+        local newEnemy = {}
+
+        newEnemy.Health = foundEnemy.Health
+        newEnemy.Name = foundEnemy.Name
+        newEnemy.MaxHealth = foundEnemy.MaxHealth
+        newEnemy.WalkSpeed = foundEnemy.WalkSpeed
+        newEnemy.SpawnedAt = data.SpawnedAt
+        newEnemy.DistanceTravelled = data.DistanceTravelled
+        newEnemy.Position = data.Position
+        newEnemy.Id = data.Id
+        newEnemy.UniqueId = data.UniqueId
+		newEnemy.RenderedModel = newEnemyRender
+		local rng = Random.new()
+		newEnemy.SideOffset = rng:NextNumber(-0.5, 0.5)
+
+		enemies[id] = newEnemy
+
+        print(id)
 	end)
 
 	EnemyPackets.packets.killEnemy.listen(function(id: string)

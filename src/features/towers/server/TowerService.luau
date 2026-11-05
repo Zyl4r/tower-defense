@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local EnemyTypes = require(ReplicatedStorage.shared.core.types.EnemyTypes)
 local EnemyService = require(ServerScriptService.server.features.enemy.EnemyService)
 local TowerPackets = require(ReplicatedStorage.shared.features.towers.TowerPackets)
 
@@ -21,7 +22,7 @@ local towers: { Tower } = {}
 
 local TowerService = {}
 
-local function getTarget(enemies, tower: Tower): (EnemyService.Enemy?, string?)
+local function getTarget(enemies, tower: Tower): (EnemyTypes.Enemy?, string?)
 	local towerPos = tower.Position
 	local rangeSquared = tower.Range ^ 2
 

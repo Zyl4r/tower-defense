@@ -7,13 +7,8 @@ return ByteNet.defineNamespace("enemyPackets", function()
 		packets = {
 			spawnEnemy = ByteNet.definePacket({
 				value = ByteNet.struct({
-					Name = ByteNet.string,
-					Health = ByteNet.uint32,
-					MaxHealth = ByteNet.uint32,
-					WalkSpeed = ByteNet.uint8,
 					Id = ByteNet.string,
                     UniqueId = ByteNet.string,
-
 					SpawnedAt = ByteNet.uint16,
 					DistanceTravelled = ByteNet.uint16,
                     Position = ByteNet.vec3

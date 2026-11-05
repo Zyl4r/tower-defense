@@ -110,8 +110,6 @@ function TowerController.Init()
 			newModel.TowerModel.Highlight.OutlineTransparency = 1
             newModel.OccupyingDiameter.Inner.Transparency = 1
 
-            print(newModel.OccupyingDiameter.Outer.Size.Z)
-
 			newModel.Parent = workspace.Map.PlacementObjects.Placed
 
 			local towerData = {

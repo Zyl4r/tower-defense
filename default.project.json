@@ -19,6 +19,12 @@
 						"$path": {
 							"optional": "src/core/helpers/shared"
 						}
+					},
+					"types": {
+						"$ignoreUnknownInstances": false,
+						"$path": {
+							"optional": "src/core/types"
+						}
 					}
 				},
 				"features": {
@@ -87,6 +93,12 @@
 						"$ignoreUnknownInstances": false,
 						"$path": {
 							"optional": "src/features/towers/server"
+						}
+					},
+					"waves": {
+						"$ignoreUnknownInstances": false,
+						"$path": {
+							"optional": "src/features/waves/server"
 						}
 					}
 				}
