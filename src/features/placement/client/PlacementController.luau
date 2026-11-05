@@ -8,6 +8,7 @@ local TowerController = require(StarterPlayer.StarterPlayerScripts.client.featur
 local PlacementPackets = require(ReplicatedStorage.shared.features.placement.PlacementPackets)
 
 local inputs = ReplicatedStorage.Inputs.Placement
+local isInvalid
 
 local PlacementController = {}
 PlacementController.CurrentPreviewTower = nil :: Model?
@@ -32,6 +33,10 @@ function PlacementController.RenderPreview(
 end
 
 function PlacementController.PlaceTower()
+    if isInvalid then
+        return
+    end
+
 	local selectedTower = PlacementController.CurrentPreviewTower
 
 	if not selectedTower then
@@ -61,6 +66,7 @@ function PlacementController.PreviewPlacement(_modelName: string)
 	conn = RunService.PreRender:Connect(function(_dt)
 		if not PlacementController.CurrentPreviewTower then
 			conn:Disconnect()
+            isInvalid = nil
 			return
 		end
 
@@ -74,8 +80,9 @@ function PlacementController.PreviewPlacement(_modelName: string)
             return
         end
 
-        local isValid = target:HasTag("InvalidPlacement") and isPointInPart(worldPos, target) or not TowerController.GetNearTowers(worldPos, 1.5, true)
-        local hightlightColor = if isValid then Color3.fromRGB(255, 0, 0) else Color3.fromRGB(255, 255, 255)
+        isInvalid = target:HasTag("InvalidPlacement") and isPointInPart(worldPos, target) or not TowerController.GetNearTowers(worldPos, 1.5, true)
+        local hightlightColor = if isInvalid then Color3.fromRGB(255, 0, 0) else Color3.fromRGB(255, 255, 255)
+        print(isInvalid)
 
         for _, item in currentTower:GetDescendants() do
             if item.Name == "TowerModel" then
