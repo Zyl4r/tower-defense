@@ -3,29 +3,29 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local EnemyService = require(ServerScriptService.server.features.enemy.EnemyService)
 local GamemodeTypes = require(ReplicatedStorage.shared.core.types.GamemodeTypes)
-local WaveDefinitions = require(script.Parent.WaveDefinitions)
 
 local currentWave = 0
-local loadedGamemode: GamemodeTypes.Gamemode = nil
+local loadedWaves: { GamemodeTypes.Wave } = nil
 
 local WaveService = {}
 
-function WaveService.LoadGamemode(gamemode)
-    if not WaveDefinitions[gamemode] then
-        warn(`[{script.Name}]: No gamemode "{gamemode}" found`)
-    end
-
-    loadedGamemode = WaveDefinitions[gamemode]
+function WaveService.LoadWaves(waves: { GamemodeTypes.Wave })
+    loadedWaves = waves
+    currentWave = 0
 end
 
-function WaveService.StartWave()
+function WaveService.GetCurrentWave(): GamemodeTypes.Wave
+    return  loadedWaves[currentWave]
+end
+
+function WaveService.NextWave()
     currentWave += 1
 
-    if not loadedGamemode then
-        WaveService.LoadGamemode("normal")
-    end
+    local foundWave = loadedWaves[currentWave]
 
-    local foundWave = loadedGamemode.Waves[currentWave]
+    if not foundWave then
+        return
+    end
     
     for _, enemies in foundWave.Enemies do 
         for _ = 1, enemies.Amount do

@@ -54,6 +54,7 @@ end
 function PlacementController.PreviewPlacement(_modelName: string)
 	if PlacementController.CurrentPreviewTower then
 		PlacementController.CancelPreview()
+        return
 	end
 
 	local currentTower = PlacementController.RenderPreview("", MouseUtils.GetWorldPosition(workspace.Map))
@@ -82,7 +83,6 @@ function PlacementController.PreviewPlacement(_modelName: string)
 
         isInvalid = target:HasTag("InvalidPlacement") and isPointInPart(worldPos, target) or not TowerController.GetNearTowers(worldPos, 1.5, true)
         local hightlightColor = if isInvalid then Color3.fromRGB(255, 0, 0) else Color3.fromRGB(255, 255, 255)
-        print(isInvalid)
 
         for _, item in currentTower:GetDescendants() do
             if item.Name == "TowerModel" then

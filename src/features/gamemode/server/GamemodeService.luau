@@ -1,0 +1,74 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local EnemyService = require(ServerScriptService.server.features.enemy.EnemyService)
+local GamemodeTypes = require(ReplicatedStorage.shared.core.types.GamemodeTypes)
+local WaveDefinitions = require(ServerScriptService.server.features.waves.WaveDefinitions)
+local WaveService = require(ServerScriptService.server.features.waves.WaveService)
+
+local currentGamemode
+
+local GamemodeService = {}
+
+function GamemodeService.LoadGamemode(gamemode): GamemodeTypes.Gamemode
+	if not WaveDefinitions[gamemode] then
+		warn(`[{script.Name}]: No gamemode "{gamemode}" found`)
+	end
+
+	currentGamemode = WaveDefinitions[gamemode]
+
+	WaveService.LoadWaves(currentGamemode.Waves)
+end
+
+function GamemodeService.Init()
+	task.spawn(function()
+		while true do
+			if not currentGamemode then
+				task.wait()
+				continue
+			end
+
+			task.spawn(WaveService.NextWave)
+			local currentWave = WaveService.GetCurrentWave()
+			local waveDuration = if currentWave.WaveConfigs then currentWave.WaveConfigs.Duration else 40
+
+			while waveDuration > 0 do
+				print("time remaining: " .. waveDuration)
+
+				for _ = 1, 10 do
+					task.wait(0.1)
+
+					if EnemyService.CountEnemies() <= 0 then
+						waveDuration = 0
+						break
+					end
+				end
+
+				if waveDuration == 0 then
+					break
+				end
+				waveDuration -= 1
+			end
+
+			local intermission = currentGamemode.GamemodeConfigs.IntermissionDuration or 5
+
+			while intermission >= 1 do
+				intermission -= 1
+				print("Intermission: " .. intermission)
+
+                if intermission == 0 then
+                    break
+                end
+                
+                task.wait(1)
+			end
+
+			if table.find(currentGamemode.Waves, currentWave) == #currentGamemode.Waves then
+				print("Match ended!")
+				break
+			end
+		end
+	end)
+end
+
+return GamemodeService

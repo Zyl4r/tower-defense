@@ -63,8 +63,6 @@ function EnemyController.Init()
 		newEnemy.SideOffset = rng:NextNumber(-0.5, 0.5)
 
 		enemies[id] = newEnemy
-
-        print(id)
 	end)
 
 	EnemyPackets.packets.killEnemy.listen(function(id: string)

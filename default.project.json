@@ -83,6 +83,12 @@
 							"optional": "src/features/enemy/server"
 						}
 					},
+					"gamemode": {
+						"$ignoreUnknownInstances": false,
+						"$path": {
+							"optional": "src/features/gamemode/server"
+						}
+					},
 					"placement": {
 						"$ignoreUnknownInstances": false,
 						"$path": {

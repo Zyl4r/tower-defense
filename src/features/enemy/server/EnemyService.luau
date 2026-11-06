@@ -11,11 +11,16 @@ local mapPath = PathUtils.new(workspace.Map.Path.Waypoints)
 const mapLength = mapPath:CalculateTotalLength()
 
 local enemies = {}
+local enemyCount = 0
 
 local EnemyService = {}
 
 function EnemyService.GetEnemies()
     return enemies
+end
+
+function EnemyService.CountEnemies()
+    return enemyCount
 end
 
 function EnemyService.KillEnemy(uniqueId: string)
@@ -28,6 +33,7 @@ function EnemyService.KillEnemy(uniqueId: string)
     EnemyPackets.packets.killEnemy.sendToAll(uniqueId)
     
     enemies[uniqueId] = nil
+    enemyCount -= 1
 end
 
 function EnemyService.SpawnEnemy(id: string)
@@ -60,6 +66,8 @@ function EnemyService.SpawnEnemy(id: string)
         SpawnedAt = newEnemy.SpawnedAt,
         Position = newEnemy.Position
     })
+
+    enemyCount += 1
 end
 
 function EnemyService.Init()
@@ -71,8 +79,8 @@ function EnemyService.Init()
             local alpha = math.clamp(enemy.DistanceTravelled / mapLength, 0, 1)
 
             if alpha >= 1 then
-                print("enemy " .. enemy.Name .. " reached end")
                 enemies[enemy.UniqueId] = nil
+                enemyCount -= 1
                 continue
             end
 
