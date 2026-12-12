@@ -42,11 +42,11 @@ function PlacementService.ValidatePlacement(cf: CFrame): boolean
     return true
 end
 
-function PlacementService.ConfirmPlacement(towerId: string, cf: CFrame, _owner: Player)
+function PlacementService.ConfirmPlacement(towerId: string, cf: CFrame, owner: Player)
 	local isValid = PlacementService.ValidatePlacement(cf)
 
 	if isValid then
-		TowerService.SpawnTower(towerId, cf)
+		TowerService.SpawnTower(towerId, cf, owner)
 	end
 end
 

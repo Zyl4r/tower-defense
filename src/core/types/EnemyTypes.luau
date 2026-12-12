@@ -3,6 +3,7 @@ export type EnemyProperties = {
     Health: number,
     MaxHealth: number,
     WalkSpeed: number,
+    KillReward: number,
 }
 
 export type Enemy = EnemyProperties & {
@@ -10,7 +11,7 @@ export type Enemy = EnemyProperties & {
     UniqueId: string,
     SpawnedAt: number, --time
     DistanceTravelled: number,
-    Position: Vector3
+    Position: Vector3,
 }
 
 return {}

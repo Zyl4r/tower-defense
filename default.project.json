@@ -77,6 +77,12 @@
 				"features": {
 					"$className": "Folder",
 					"$ignoreUnknownInstances": false,
+					"economy": {
+						"$ignoreUnknownInstances": false,
+						"$path": {
+							"optional": "src/features/economy/server"
+						}
+					},
 					"enemy": {
 						"$ignoreUnknownInstances": false,
 						"$path": {

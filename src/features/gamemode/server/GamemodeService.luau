@@ -1,6 +1,8 @@
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local EconomyService = require(ServerScriptService.server.features.economy.EconomyService)
 local EnemyService = require(ServerScriptService.server.features.enemy.EnemyService)
 local GamemodeTypes = require(ReplicatedStorage.shared.core.types.GamemodeTypes)
 local WaveDefinitions = require(ServerScriptService.server.features.waves.WaveDefinitions)
@@ -29,7 +31,7 @@ function GamemodeService.Init()
 			end
 
 			task.spawn(WaveService.NextWave)
-			local currentWave = WaveService.GetCurrentWave()
+			local currentWave, waveIndex = WaveService.GetCurrentWave()
 			local waveDuration = if currentWave.WaveConfigs then currentWave.WaveConfigs.Duration else 40
 
 			while waveDuration > 0 do
@@ -51,6 +53,15 @@ function GamemodeService.Init()
 			end
 
 			local intermission = currentGamemode.GamemodeConfigs.IntermissionDuration or 5
+
+            task.delay(1, function()
+                for _, player in Players:GetPlayers() do
+                    local rewards = currentGamemode.GamemodeConfigs.WaveRewards(waveIndex)
+
+                    print("Congrats on the wave, here is", rewards, "cash as a reward!")
+                    EconomyService.AddCashToPlayer(player, rewards)
+                end
+            end)
 
 			while intermission >= 1 do
 				intermission -= 1

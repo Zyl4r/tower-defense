@@ -14,8 +14,8 @@ function WaveService.LoadWaves(waves: { GamemodeTypes.Wave })
     currentWave = 0
 end
 
-function WaveService.GetCurrentWave(): GamemodeTypes.Wave
-    return  loadedWaves[currentWave]
+function WaveService.GetCurrentWave(): (GamemodeTypes.Wave, number)
+    return loadedWaves[currentWave], currentWave
 end
 
 function WaveService.NextWave()

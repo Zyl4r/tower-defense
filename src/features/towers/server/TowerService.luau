@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local EconomyService = require(ServerScriptService.server.features.economy.EconomyService)
 local EnemyTypes = require(ReplicatedStorage.shared.core.types.EnemyTypes)
 local EnemyService = require(ServerScriptService.server.features.enemy.EnemyService)
 local TowerPackets = require(ReplicatedStorage.shared.features.towers.TowerPackets)
@@ -16,6 +17,7 @@ export type Tower = {
     OccupyingRadius: number,
 	TargetMode: "First" | "Last" | "Strongest" | "Weakest",
 	LastDamage: number,
+    Cost: number,
 }
 
 local towers: { Tower } = {}
@@ -70,7 +72,7 @@ local function getTarget(enemies, tower: Tower): (EnemyTypes.Enemy?, string?)
 	return bestEnemy, index -- Returns the enemy data object (or nil if none in range)
 end
 
-function TowerService.SpawnTower(towerId: string, cf: CFrame)
+function TowerService.SpawnTower(towerId: string, cf: CFrame, player: Player)
 	local newTower: Tower = {
 		Name = "Test",
 		Id = towerId,
@@ -81,7 +83,14 @@ function TowerService.SpawnTower(towerId: string, cf: CFrame)
 		TargetMode = "First",
         OccupyingRadius = 1.5,
 		LastDamage = os.clock(),
+        Cost = 100,
 	}
+
+    local success = EconomyService.TryCashSpend(player, newTower.Cost)
+
+    if not success then
+        return
+    end
 
 	table.insert(towers, newTower)
 

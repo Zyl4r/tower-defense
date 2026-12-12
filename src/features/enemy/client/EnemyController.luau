@@ -7,7 +7,6 @@ local EnemyDefinitions = require(ReplicatedStorage.shared.features.enemy.EnemyDe
 
 local waypointsFolder = workspace.Map.Path:WaitForChild("Waypoints")
 
--- FIXED: Change this to a dictionary structure keyed by unique enemy IDs
 local enemies = {}
 
 local EnemyController = {}

@@ -1,7 +1,10 @@
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
+local EconomyService = require(ServerScriptService.server.features.economy.EconomyService)
 local PathUtils = require(ReplicatedStorage.shared.core.helpers.PathSpline)
 local EnemyTypes = require(ReplicatedStorage.shared.core.types.EnemyTypes)
 local EnemyDefinitions = require(ReplicatedStorage.shared.features.enemy.EnemyDefinitions)
@@ -30,6 +33,12 @@ function EnemyService.KillEnemy(uniqueId: string)
         return
     end
 
+    task.spawn(function()
+        for _, player in Players:GetPlayers() do
+            EconomyService.AddCashToPlayer(player, enemy.KillReward)
+        end
+    end)
+
     EnemyPackets.packets.killEnemy.sendToAll(uniqueId)
     
     enemies[uniqueId] = nil
@@ -52,6 +61,7 @@ function EnemyService.SpawnEnemy(id: string)
         WalkSpeed = foundEnemy.WalkSpeed,
         Id = id,
         UniqueId = uniqueId,
+        KillReward = foundEnemy.KillReward,
 
         SpawnedAt = workspace:GetServerTimeNow(),
         DistanceTravelled = 0,
