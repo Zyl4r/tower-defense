@@ -62,70 +62,89 @@ local function getTarget(enemies, tower)
 end
 
 function TowerController.GetNearTowers(point: Vector3, radius: number, validateOnly: boolean?)
-    local foundTowers = {}
+	local foundTowers = {}
 
-    for _, tower in renderedTowers do
-        if not tower.Position then
-            continue
-        end
+	for _, tower in renderedTowers do
+		if not tower.Position then
+			continue
+		end
 
-        local towerRadius = tower.OccupyingRadius
-        if not towerRadius then
-            warn("Tower missing OccupyingRadius:", tower)
-            towerRadius = 1.5
-        end
+		local towerRadius = tower.OccupyingRadius
+		if not towerRadius then
+			warn("Tower missing OccupyingRadius:", tower)
+			towerRadius = 1.5
+		end
 
-        local minAllowedDistance = radius + towerRadius
-        local minAllowedDistanceSquared = (minAllowedDistance ^ 2)
+		local minAllowedDistance = radius + towerRadius
+		local minAllowedDistanceSquared = (minAllowedDistance ^ 2)
 
-        -- Compare on the ground plane only (ignore height)
-        local dx = point.X - tower.Position.X
-        local dz = point.Z - tower.Position.Z
-        local actualDistanceSquared = (dx * dx + dz * dz)
+		-- Compare on the ground plane only (ignore height)
+		local dx = point.X - tower.Position.X
+		local dz = point.Z - tower.Position.Z
+		local actualDistanceSquared = (dx * dx + dz * dz)
 
-        if actualDistanceSquared + 0.5 < minAllowedDistanceSquared  then
-            if validateOnly == true then
-                return false
-            end
+		if actualDistanceSquared + 0.5 < minAllowedDistanceSquared then
+			if validateOnly == true then
+				return false
+			end
 
-            table.insert(foundTowers, tower)
-        end
+			table.insert(foundTowers, tower)
+		end
+	end
+
+	if validateOnly then
+		return true
+	end
+
+	return foundTowers
+end
+
+function TowerController.RenderTower(cf: CFrame, _towerId: string, spawnTime: number, uniqueId: string)
+	--Get a tower model from ReplicatedStorage
+	local newModel = ReplicatedStorage.Assets.Towers.TowerTemplate:Clone()
+	newModel:PivotTo(cf)
+	newModel.RangeDiameter.Inner.Transparency = 1
+	newModel.RangeDiameter.Outer.Transparency = 1
+	newModel.TowerModel.Highlight.OutlineTransparency = 1
+	newModel.OccupyingDiameter.Inner.Transparency = 1
+
+	newModel.Parent = workspace.Map.PlacementObjects.Placed
+
+	local towerData = {
+		renderedModel = newModel,
+		LastDamage = spawnTime,
+		Range = 6,
+		Position = cf.Position,
+		TargetMode = "First",
+		OccupyingRadius = 1.5,
+		UniqueId = uniqueId,
+	}
+
+	renderedTowers[uniqueId] = towerData
+end
+
+function TowerController.DestroyTower(uniqueId: string)
+    if not renderedTowers[uniqueId] then
+        return
     end
 
-    if validateOnly then
-        return true
-    end
-
-    return foundTowers
+    renderedTowers[uniqueId].renderedModel:Destroy()
+    
+    renderedTowers[uniqueId] = nil
 end
 
 function TowerController.Init()
 	TowerPackets.packets.spawnTower.listen(
 		function(data: { cf: CFrame, towerId: string, spawnTime: number }, _: Player?)
-			--Get a tower model from ReplicatedStorage
-			local newModel = ReplicatedStorage.Assets.Towers.TowerTemplate:Clone()
-			newModel:PivotTo(data.cf)
-			newModel.RangeDiameter.Inner.Transparency = 1
-			newModel.RangeDiameter.Outer.Transparency = 1
-			newModel.TowerModel.Highlight.OutlineTransparency = 1
-            newModel.OccupyingDiameter.Inner.Transparency = 1
-
-            print(newModel.OccupyingDiameter.Outer.Size.Z)
-
-			newModel.Parent = workspace.Map.PlacementObjects.Placed
-
-			local towerData = {
-				renderedModel = newModel,
-				LastDamage = data.spawnTime,
-				Range = 6,
-				Position = data.cf.Position,
-				TargetMode = "First",
-				OccupyingRadius = 1.5,
-			}
-
-			table.insert(renderedTowers, towerData)
+			TowerController.RenderTower(data.cf, data.towerId, data.spawnTime, data.uniqueId)
 		end
 	)
+
+    TowerPackets.packets.clearTowers.listen(function()
+        for _, data in renderedTowers do
+            TowerController.DestroyTower(data.UniqueId)
+        end
+    end)
 
 	RunService.PreRender:Connect(function(_: number)
 		local enemies = EnemyController.GetEnemies()

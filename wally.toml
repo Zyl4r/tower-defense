@@ -6,6 +6,7 @@ realm = "shared"
 
 [dependencies]
 ByteNet = "elitriare/bytenet-max@0.2.7"
+Signal = "alexanderlindholt/signalplus@3.7.2"
 
 [server-dependencies]
 Cmdr = "evaera/cmdr@^1.9.0"

@@ -1,7 +1,10 @@
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local EconomyService = require(ServerScriptService.server.features.economy.EconomyService)
+local EnemyTypes = require(ReplicatedStorage.shared.core.types.EnemyTypes)
 local EnemyService = require(ServerScriptService.server.features.enemy.EnemyService)
 local TowerPackets = require(ReplicatedStorage.shared.features.towers.TowerPackets)
 
@@ -15,13 +18,16 @@ export type Tower = {
     OccupyingRadius: number,
 	TargetMode: "First" | "Last" | "Strongest" | "Weakest",
 	LastDamage: number,
+    Cost: number,
+    UniqueId: string,
+    Owner: Player,
 }
 
 local towers: { Tower } = {}
 
 local TowerService = {}
 
-local function getTarget(enemies, tower: Tower): (EnemyService.Enemy?, string?)
+local function getTarget(enemies, tower: Tower): (EnemyTypes.Enemy?, string?)
 	local towerPos = tower.Position
 	local rangeSquared = tower.Range ^ 2
 
@@ -69,7 +75,16 @@ local function getTarget(enemies, tower: Tower): (EnemyService.Enemy?, string?)
 	return bestEnemy, index -- Returns the enemy data object (or nil if none in range)
 end
 
-function TowerService.SpawnTower(towerId: string, cf: CFrame)
+function TowerService.DestroyTower(uniqueId: string)
+    if not towers[uniqueId] then
+        return
+    end
+
+    towers[uniqueId] = nil
+end
+
+function TowerService.SpawnTower(towerId: string, cf: CFrame, player: Player)
+    local uniqueId = "enemy_" .. HttpService:GenerateGUID(false)
 	local newTower: Tower = {
 		Name = "Test",
 		Id = towerId,
@@ -80,15 +95,33 @@ function TowerService.SpawnTower(towerId: string, cf: CFrame)
 		TargetMode = "First",
         OccupyingRadius = 1.5,
 		LastDamage = os.clock(),
+        Cost = 100,
+        Owner = player,
+        UniqueId = uniqueId
 	}
 
-	table.insert(towers, newTower)
+    local success = EconomyService.TryCashSpend(player, newTower.Cost)
+
+    if not success then
+        return
+    end
+
+	towers[uniqueId] = newTower
 
 	TowerPackets.packets.spawnTower.sendToAll({
 		towerId = towerId,
 		cf = cf,
-        spawnTime = newTower.LastDamage
+        spawnTime = newTower.LastDamage,
+        uniqueId = uniqueId
 	})
+end
+
+function TowerService.ClearTowers()
+    TowerPackets.packets.clearTowers.sendToAll()
+
+    for _, tower in towers do
+        towers[tower.UniqueId] = nil
+    end
 end
 
 function TowerService.Init()
