@@ -53,6 +53,7 @@ function PathSpline.new(waypointFolder)
 	self.NumSections = #sections
 
 	self:BakeDistanceLUT()
+    self:BakePositionLUT(1000)
 
 	return self
 end
@@ -97,6 +98,31 @@ function PathSpline:BakeDistanceLUT()
 
 	self.DistanceLUT = lut
 	self.TotalLength = totalLength
+end
+
+function PathSpline:BakePositionLUT(samples: number)
+    local positions = table.create(samples + 1)
+
+    for i = 0, samples do
+        positions[i + 1] = self:GetPosition(i / samples)
+    end
+
+    self.PositionLUT = positions
+    self.PositionSamples = samples
+end
+
+function PathSpline:GetFastPosition(t: number): Vector3
+    local scaled = math.clamp(t, 0, 1) * self.PositionSamples
+
+    local index = math.floor(scaled)
+    local fraction = scaled - index
+
+    local a = self.PositionLUT[index + 1]
+    local b = self.PositionLUT[
+        math.min(index + 2, self.PositionSamples + 1)
+    ]
+
+    return a:Lerp(b, fraction)
 end
 
 function PathSpline:CalculateTotalLength()

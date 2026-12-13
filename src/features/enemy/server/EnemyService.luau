@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Signal = require(ReplicatedStorage.Packages.Signal)
 local EconomyService = require(ServerScriptService.server.features.economy.EconomyService)
 local PathUtils = require(ReplicatedStorage.shared.core.helpers.PathSpline)
 local EnemyTypes = require(ReplicatedStorage.shared.core.types.EnemyTypes)
@@ -17,6 +18,7 @@ local enemies = {}
 local enemyCount = 0
 
 local EnemyService = {}
+EnemyService.EnemyReached = Signal()
 
 function EnemyService.GetEnemies()
     return enemies
@@ -26,18 +28,29 @@ function EnemyService.CountEnemies()
     return enemyCount
 end
 
-function EnemyService.KillEnemy(uniqueId: string)
+function EnemyService.ClearEnemies()
+    EnemyPackets.packets.clearEnemies.sendToAll()
+
+    for _, enemy in enemies do
+        enemies[enemy.UniqueId] = nil
+        enemyCount -= 1
+    end
+end
+
+function EnemyService.KillEnemy(uniqueId: string, reward: boolean?)
     local enemy = enemies[uniqueId]
 
     if not enemy then
         return
     end
 
-    task.spawn(function()
-        for _, player in Players:GetPlayers() do
-            EconomyService.AddCashToPlayer(player, enemy.KillReward)
-        end
-    end)
+    if reward == true or reward == nil then
+        task.spawn(function()
+            for _, player in Players:GetPlayers() do
+                EconomyService.AddCashToPlayer(player, enemy.KillReward)
+            end
+        end)
+    end
 
     EnemyPackets.packets.killEnemy.sendToAll(uniqueId)
     
@@ -89,6 +102,7 @@ function EnemyService.Init()
             local alpha = math.clamp(enemy.DistanceTravelled / mapLength, 0, 1)
 
             if alpha >= 1 then
+                EnemyService.EnemyReached:Fire(enemy)
                 enemies[enemy.UniqueId] = nil
                 enemyCount -= 1
                 continue

@@ -4,7 +4,6 @@ local GamemodeService = require(ServerScriptService.server.features.gamemode.Gam
 
 return function(__context: any): string
     GamemodeService.LoadGamemode("normal")
-    GamemodeService.Init()
 
     return "Wave started successfully"
 end

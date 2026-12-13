@@ -9,8 +9,13 @@ return ByteNet.defineNamespace("towerPackets", function()
                 value = ByteNet.struct({
                     towerId = ByteNet.string,
                     cf = ByteNet.cframe,
-                    spawnTime = ByteNet.uint16
+                    spawnTime = ByteNet.uint16,
+                    uniqueId = ByteNet.string
                 })
+            }),
+
+            clearTowers = ByteNet.definePacket({
+                value = ByteNet.nothing
             })
         }
     }

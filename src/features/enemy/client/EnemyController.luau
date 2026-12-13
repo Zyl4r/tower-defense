@@ -1,9 +1,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local EnemyPackets = require(ReplicatedStorage.shared.features.enemy.EnemyPackets)
-local PathUtils = require(ReplicatedStorage.shared.core.helpers.PathSpline)
 local EnemyDefinitions = require(ReplicatedStorage.shared.features.enemy.EnemyDefinitions)
+local EnemyPackets = require(ReplicatedStorage.shared.features.enemy.EnemyPackets)
+local EnemyTypes = require(ReplicatedStorage.shared.core.types.EnemyTypes)
+local PathUtils = require(ReplicatedStorage.shared.core.helpers.PathSpline)
 
 local waypointsFolder = workspace.Map.Path:WaitForChild("Waypoints")
 
@@ -15,55 +16,73 @@ function EnemyController.GetEnemies()
 	return enemies
 end
 
+function EnemyController.RenderEnemy(enemyData: EnemyTypes.EnemyProperties)
+	local id = enemyData.UniqueId
+
+	if not id then
+		return
+	end
+
+	local foundEnemy = EnemyDefinitions[enemyData.Id]
+
+	if not foundEnemy then
+		return
+	end
+
+	local newEnemyRender = Instance.new("Part")
+	newEnemyRender.Name = enemyData.UniqueId
+	newEnemyRender.Anchored = true
+	newEnemyRender.Size = Vector3.one
+	newEnemyRender.Parent = workspace.RenderedEnemies
+
+	if enemyData.Id == "tank" then
+		newEnemyRender.Color = Color3.fromRGB(77, 76, 76)
+	elseif enemyData.Id == "fast" then
+		newEnemyRender.Color = Color3.fromRGB(112, 210, 240)
+	else
+		newEnemyRender.Color = Color3.fromRGB(50, 124, 56)
+	end
+
+	local newEnemy = {}
+	newEnemy.Health = foundEnemy.Health
+	newEnemy.Name = foundEnemy.Name
+	newEnemy.MaxHealth = foundEnemy.MaxHealth
+	newEnemy.WalkSpeed = foundEnemy.WalkSpeed
+	newEnemy.SpawnedAt = enemyData.SpawnedAt
+	newEnemy.DistanceTravelled = enemyData.DistanceTravelled
+	newEnemy.Position = enemyData.Position
+	newEnemy.Id = enemyData.Id
+	newEnemy.UniqueId = enemyData.UniqueId
+	newEnemy.RenderedModel = newEnemyRender
+
+	local rng = Random.new()
+	newEnemy.SideOffset = rng:NextNumber(-0.5, 0.5)
+
+	enemies[id] = newEnemy
+end
+
+function EnemyController.DestroyEnemy(uniqueId: string)
+	local enemy = enemies[uniqueId]
+    
+	if enemy and enemy.RenderedModel then
+		enemy.RenderedModel:Destroy()
+	end
+
+	enemies[uniqueId] = nil
+end
+
+function EnemyController.ClearEnemies()
+	for _, enemy in enemies do
+        EnemyController.DestroyEnemy(enemy.UniqueId)
+	end
+end
+
 function EnemyController.Init()
 	local mapPath = PathUtils.new(waypointsFolder)
 	local mapLength = mapPath:CalculateTotalLength()
 
-	EnemyPackets.packets.spawnEnemy.listen(function(data)
-		local id = data.UniqueId
-
-		if not id then
-			return
-		end
-
-        local foundEnemy = EnemyDefinitions[data.Id]
-
-        if not foundEnemy then
-            return
-        end
-
-		local newEnemyRender = Instance.new("Part")
-		newEnemyRender.Name = data.UniqueId
-		newEnemyRender.Anchored = true
-		newEnemyRender.Size = Vector3.one
-		newEnemyRender.Parent = workspace.RenderedEnemies
-
-        if data.Id == "tank" then
-            newEnemyRender.Color = Color3.fromRGB(77, 76, 76)
-        elseif data.Id == "fast" then
-            newEnemyRender.Color = Color3.fromRGB(112, 210, 240)
-        else
-            newEnemyRender.Color = Color3.fromRGB(50, 124, 56)
-        end
-
-        local newEnemy = {}
-
-        newEnemy.Health = foundEnemy.Health
-        newEnemy.Name = foundEnemy.Name
-        newEnemy.MaxHealth = foundEnemy.MaxHealth
-        newEnemy.WalkSpeed = foundEnemy.WalkSpeed
-        newEnemy.SpawnedAt = data.SpawnedAt
-        newEnemy.DistanceTravelled = data.DistanceTravelled
-        newEnemy.Position = data.Position
-        newEnemy.Id = data.Id
-        newEnemy.UniqueId = data.UniqueId
-		newEnemy.RenderedModel = newEnemyRender
-		local rng = Random.new()
-		newEnemy.SideOffset = rng:NextNumber(-0.5, 0.5)
-
-		enemies[id] = newEnemy
-	end)
-
+	EnemyPackets.packets.spawnEnemy.listen(EnemyController.RenderEnemy)
+	EnemyPackets.packets.clearEnemies.listen(EnemyController.ClearEnemies)
 	EnemyPackets.packets.killEnemy.listen(function(id: string)
 		local enemy = enemies[id]
 
@@ -71,13 +90,7 @@ function EnemyController.Init()
 			return
 		end
 
-		task.delay(0.05, function()
-			if enemy and enemy.RenderedModel then
-				enemy.RenderedModel:Destroy()
-			end
-
-			enemies[id] = nil
-		end)
+		task.delay(0.05, EnemyController.DestroyEnemy, id)
 	end)
 
 	RunService.PreRender:Connect(function(dt: number)
@@ -101,8 +114,8 @@ function EnemyController.Init()
 				continue
 			end
 
-			local currentPos = mapPath:GetPosition(alpha)
-			local lookAheadPos = mapPath:GetPosition(alpha + 0.001)
+			local currentPos = mapPath:GetFastPosition(alpha)
+			local lookAheadPos = mapPath:GetFastPosition(alpha + 0.001)
 
 			local targetCFrame = CFrame.lookAt(currentPos, lookAheadPos)
 			local offsetPosition = currentPos + (targetCFrame.RightVector * enemy.SideOffset)

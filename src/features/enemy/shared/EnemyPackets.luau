@@ -17,6 +17,10 @@ return ByteNet.defineNamespace("enemyPackets", function()
 
             killEnemy = ByteNet.definePacket({
                 value = ByteNet.string
+            }),
+
+            clearEnemies = ByteNet.definePacket({
+                value = ByteNet.nothing
             })
 		},
 	}
