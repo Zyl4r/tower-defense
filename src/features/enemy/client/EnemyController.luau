@@ -63,7 +63,7 @@ end
 
 function EnemyController.DestroyEnemy(uniqueId: string)
 	local enemy = enemies[uniqueId]
-    
+
 	if enemy and enemy.RenderedModel then
 		enemy.RenderedModel:Destroy()
 	end
@@ -73,7 +73,7 @@ end
 
 function EnemyController.ClearEnemies()
 	for _, enemy in enemies do
-        EnemyController.DestroyEnemy(enemy.UniqueId)
+		EnemyController.DestroyEnemy(enemy.UniqueId)
 	end
 end
 
@@ -93,7 +93,13 @@ function EnemyController.Init()
 		task.delay(0.05, EnemyController.DestroyEnemy, id)
 	end)
 
+	local parts = table.create(1000)
+	local cframes = table.create(1000)
+
 	RunService.PreRender:Connect(function(dt: number)
+		table.clear(parts)
+		table.clear(cframes)
+
 		for _, enemy in enemies do
 			local renderedEnemy = enemy.RenderedModel
 
@@ -123,9 +129,13 @@ function EnemyController.Init()
 			local currentCFrame = renderedEnemy.CFrame
 			local smoothRotation = currentCFrame.Rotation:Lerp(targetCFrame.Rotation, math.clamp(15 * dt, 0, 1))
 
-			renderedEnemy.CFrame = CFrame.new(offsetPosition) * smoothRotation
+			table.insert(parts, renderedEnemy)
+			table.insert(cframes, CFrame.new(offsetPosition) * smoothRotation)
+
 			enemy.Position = currentPos
 		end
+
+        workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
 	end)
 end
 
