@@ -6,6 +6,7 @@
 /*.rbxl.lock
 
 *.lock
+*.project.json
 
 sourcemap.json
 /Packages/
